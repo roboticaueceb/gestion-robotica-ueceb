@@ -877,9 +877,11 @@ function renderLapsos() {
           ? `<button class="btn btn-secondary btn-sm" data-activar-lapso="${lapso.id}">Activar</button>`
           : ''}
         ${esAdmin()
-          ? `<button class="btn btn-danger btn-sm" data-borrar-lapso="${lapso.id}">Eliminar</button>`
+          ? `<button class="btn btn-secondary btn-sm" data-editar-lapso="${lapso.id}">Editar</button>
+             <button class="btn btn-danger btn-sm" data-borrar-lapso="${lapso.id}">Eliminar</button>`
           : '—'}
       </td>
+
     </tr>
   `).join('');
 }
@@ -962,8 +964,31 @@ function renderEstudiantes() {
   `).join('');
 }
 
+function cargarEdicionLapso(id) {
+  const lapso = state.lapsos.find((l) => l.id === id);
+  if (!lapso) return;
+
+  $('#lapso-id').value = lapso.id;
+  $('#lapso-nombre').value = lapso.nombre;
+  $('#lapso-inicio').value = lapso.fecha_inicio;
+  $('#lapso-fin').value = lapso.fecha_fin;
+  $('#lapso-form-titulo').textContent = 'Editar lapso';
+  $('#btn-lapso-guardar').textContent = 'Actualizar lapso';
+  $('#btn-lapso-cancelar').classList.remove('hidden');
+  $('#lapso-fin').focus();
+}
+
+function resetFormLapso() {
+  $('#form-lapso').reset();
+  $('#lapso-id').value = '';
+  $('#lapso-form-titulo').textContent = 'Crear nuevo lapso';
+  $('#btn-lapso-guardar').textContent = 'Guardar lapso';
+  $('#btn-lapso-cancelar').classList.add('hidden');
+}
+
 async function crearLapso(e) {
   e.preventDefault();
+  const editId = $('#lapso-id').value;
   const nombre = $('#lapso-nombre').value.trim();
   const fecha_inicio = $('#lapso-inicio').value;
   const fecha_fin = $('#lapso-fin').value;
@@ -973,26 +998,34 @@ async function crearLapso(e) {
     return;
   }
 
-  await db.from('lapsos').update({ activo: false }).neq('id', '00000000-0000-0000-0000-000000000000');
-
-  const { error } = await db.from('lapsos').insert({
-    nombre,
-    fecha_inicio,
-    fecha_fin,
-    activo: true,
-  });
+  let error;
+  if (editId) {
+    ({ error } = await db
+      .from('lapsos')
+      .update({ nombre, fecha_inicio, fecha_fin })
+      .eq('id', editId));
+  } else {
+    await db.from('lapsos').update({ activo: false }).neq('id', '00000000-0000-0000-0000-000000000000');
+    ({ error } = await db.from('lapsos').insert({
+      nombre,
+      fecha_inicio,
+      fecha_fin,
+      activo: true,
+    }));
+    state.calFiltroLapsoId = '';
+  }
 
   if (error) {
-    showToast('No se pudo crear el lapso.');
+    showToast(editId ? 'No se pudo actualizar el lapso.' : 'No se pudo crear el lapso.');
     console.error(error);
     return;
   }
 
-  e.target.reset();
-  state.calFiltroLapsoId = '';
-  showToast('Lapso creado y activado.');
+  resetFormLapso();
+  showToast(editId ? 'Lapso actualizado.' : 'Lapso creado y activado.');
   await cargarDatosIniciales();
 }
+
 
 async function activarLapso(id) {
   await db.from('lapsos').update({ activo: false }).neq('id', id);
@@ -1311,10 +1344,14 @@ function configurarEventosUI() {
   });
   $('#filtro-grupo-est').addEventListener('change', renderEstudiantes);
 
+  $('#btn-lapso-cancelar').addEventListener('click', resetFormLapso);
+
   $('#lista-lapsos').addEventListener('click', (e) => {
     if (e.target.dataset.activarLapso) activarLapso(e.target.dataset.activarLapso);
+    if (e.target.dataset.editarLapso) cargarEdicionLapso(e.target.dataset.editarLapso);
     if (e.target.dataset.borrarLapso) borrarLapso(e.target.dataset.borrarLapso);
   });
+
 
   $('#tabla-salones').addEventListener('change', (e) => {
     if (e.target.classList.contains('select-resp-salon')) {

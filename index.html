@@ -685,8 +685,9 @@
 
           <div id="sub-lapsos" class="subtab-view stack-lg">
             <div id="admin-only-lapso" class="card">
-              <h3>Crear nuevo lapso</h3>
+              <h3 id="lapso-form-titulo">Crear nuevo lapso</h3>
               <form id="form-lapso" class="form-grid">
+                <input type="hidden" id="lapso-id" />
                 <div class="field">
                   <label for="lapso-nombre">Nombre del lapso</label>
                   <input type="text" id="lapso-nombre" required placeholder="Ej. 2do Lapso 2026-2027" />
@@ -700,10 +701,14 @@
                   <input type="date" id="lapso-fin" required />
                 </div>
                 <div class="field field-end">
-                  <button type="submit" class="btn btn-primary">Guardar lapso</button>
+                  <div class="actions-cell">
+                    <button type="submit" id="btn-lapso-guardar" class="btn btn-primary">Guardar lapso</button>
+                    <button type="button" id="btn-lapso-cancelar" class="btn btn-secondary hidden">Cancelar</button>
+                  </div>
                 </div>
               </form>
             </div>
+
 
             <div class="card">
               <h3>Lapsos registrados</h3>
